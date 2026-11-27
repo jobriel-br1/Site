@@ -1,0 +1,49 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Criar conta - Poli-Salas</title>
+    <link rel="stylesheet" href="{% static 'style-login.css' %}">
+</head>
+<body>
+    <main class="container-login">
+        <header class="login-header">
+            <h1>Poli-Salas</h1>
+            <p>Criar conta / Vincular USP</p>
+        </header>
+
+        <form method="post" class="form-login">
+            {% csrf_token %}
+
+            {% if form.non_field_errors %}
+                <div class="erro">{{ form.non_field_errors }}</div>
+            {% endif %}
+
+            {% for field in form %}
+                <div class="campo">
+                    {{ field.label_tag }}
+                    {{ field }}
+
+                    {% if field.help_text %}
+                        <div class="ajuda">{{ field.help_text|safe }}</div>
+                    {% endif %}
+
+                    {% for erro in field.errors %}
+                        <span class="erro">{{ erro }}</span>
+                    {% endfor %}
+                </div>
+            {% endfor %}
+
+            <button type="submit" class="botao-login">Cadastrar</button>
+        </form>
+
+        <nav class="opcoes">
+            <a href="{% url 'login' %}">Voltar ao login</a>
+        </nav>
+
+        <script src="{% static 'toggle-senha.js' %}"></script>
+    </main>
+</body>
+</html>

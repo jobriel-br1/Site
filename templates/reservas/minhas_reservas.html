@@ -1,0 +1,93 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Minhas Reservas - Poli-Salas</title>
+    <link rel="stylesheet" href="{% static 'minhas-reservas.css' %}">
+    <!-- Sem defer: aplica o tema salvo antes da página aparecer -->
+    <script src="{% static 'minhas-reservas.js' %}"></script>
+</head>
+<body>
+    <header>
+        <h1>Minhas Reservas</h1>
+        <nav>
+            <a href="{% url 'lista_salas' %}">Salas</a>
+            <a href="{% url 'solicitar_reserva' %}">Solicitar reserva</a>
+
+            <button type="button" id="botao-tema" class="botao-tema" aria-label="Alternar tema">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
+                     fill="none" stroke="currentColor" stroke-width="2"
+                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="4"/>
+                    <line x1="12" y1="2" x2="12" y2="5"/>
+                    <line x1="12" y1="19" x2="12" y2="22"/>
+                    <line x1="2" y1="12" x2="5" y2="12"/>
+                    <line x1="19" y1="12" x2="22" y2="12"/>
+                    <line x1="4.9" y1="4.9" x2="7" y2="7"/>
+                    <line x1="17" y1="17" x2="19.1" y2="19.1"/>
+                    <line x1="4.9" y1="19.1" x2="7" y2="17"/>
+                    <line x1="17" y1="7" x2="19.1" y2="4.9"/>
+                </svg>
+            </button>
+        </nav>
+    </header>
+
+    <main>
+        {% if messages %}
+            {% for m in messages %}
+                {% if forloop.last %}
+                    <div class="{% if m.tags == 'success' %}alerta-ok{% else %}alerta-aviso{% endif %}">
+                        {{ m }}
+                    </div>
+                {% endif %}
+            {% endfor %}
+        {% endif %}
+
+        {% if reservas %}
+            <div class="reservas-grid">
+                {% for reserva in reservas %}
+                    {% with st=reserva.status|lower %}
+                        <div class="reserva-card {{ st }}">
+                            <div class="card-header">
+                                <span class="sala-nome">{{ reserva.sala.nome }}</span>
+                                <span class="badge {{ st }}">{{ reserva.get_status_display }}</span>
+                            </div>
+                            <div class="meta">
+                                <strong>Data:</strong> {{ reserva.data|date:"d/m/Y" }}
+                            </div>
+                            <div class="meta">
+                                <strong>Horário:</strong> {{ reserva.hora_inicio|time:"H:i" }} às {{ reserva.hora_fim|time:"H:i" }}
+                            </div>
+                            <div class="meta">
+                                <strong>Tipo:</strong> {{ reserva.get_tipo_reserva_display }}
+                            </div>
+                            <div class="atividade">
+                                <strong>Atividade:</strong> {{ reserva.atividade }}
+                            </div>
+                            {% if reserva.status == 'APROVADA' or reserva.status == 'PENDENTE' %}
+                                <div class="acoes">
+                                    <form method="post" action="{% url 'cancelar_reserva' reserva.id %}">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn-cancelar">Cancelar reserva</button>
+                                    </form>
+                                </div>
+                            {% elif reserva.status == 'RECUSADA' %}
+                                <div class="acoes">
+                                    <form method="post" action="{% url 'excluir_reserva' reserva.id %}">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn-cancelar">Excluir reserva</button>
+                                    </form>
+                                </div>
+                            {% endif %}
+                        </div>
+                    {% endwith %}
+                {% endfor %}
+            </div>
+        {% else %}
+            <p class="vazio">Ainda não há reservas registradas.</p>
+        {% endif %}
+    </main>
+</body>
+</html>

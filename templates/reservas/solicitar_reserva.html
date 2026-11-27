@@ -1,0 +1,160 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Solicitar Reserva - Poli-Salas</title>
+    <link rel="stylesheet" href="{% static 'reserva-sala.css' %}">
+    <!-- Sem defer: aplica o tema salvo antes da página aparecer -->
+    <script src="{% static 'reserva-sala.js' %}"></script>
+</head>
+<body>
+    <header>
+        <h1>Solicitar Reserva</h1>
+        <nav>
+            <a href="{% url 'lista_salas' %}">Voltar às salas</a>
+            <a href="{% url 'minhas_reservas' %}">Minhas reservas</a>
+            {% if request.user.is_authenticated and request.user.funcao == 'FUNCIONARIO' %}
+                <a href="{% url 'gerenciar_reservas' %}">Gerenciar reservas</a>
+            {% endif %}
+
+            <button type="button" id="botao-tema" class="botao-tema" aria-label="Alternar tema"></button>
+        </nav>
+    </header>
+
+    <main>
+        {% if messages %}
+            {% for m in messages %}
+                {% if forloop.last %}
+                    <div class="{% if m.tags == 'error' %}alerta-erro{% else %}alerta-info{% endif %}">
+                        {{ m }}
+                    </div>
+                {% endif %}
+            {% endfor %}
+        {% endif %}
+
+        {% if form and form.errors %}
+            <div class="alerta-erro">
+                {% for error in form.non_field_errors %}
+                    <p>{{ error }}</p>
+                {% endfor %}
+                {% for field in form %}
+                    {% for error in field.errors %}
+                        <p><strong>{{ field.label }}:</strong> {{ error }}</p>
+                    {% endfor %}
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        <form method="post" class="form-reserva">
+            {% csrf_token %}
+            {% if form %}
+                {% if form.sala %}
+                    <p>
+                        {{ form.sala.label_tag }}
+                        {{ form.sala }}
+                    </p>
+                {% endif %}
+                {% if form.tipo_reserva %}
+                    <p>
+                        {{ form.tipo_reserva.label_tag }}
+                        {{ form.tipo_reserva }}
+                    </p>
+                {% endif %}
+                {% if form.data %}
+                    <p>
+                        {{ form.data.label_tag }}
+                        {{ form.data }}
+                    </p>
+                {% endif %}
+
+                <p>
+                    <label for="id_hora_inicio">Horário de início:</label>
+                    <select name="hora_inicio" id="id_hora_inicio" required>
+                        {% for b in blocos_horario %}
+                            <option value="{{ b.inicio }}" data-fim="{{ b.fim }}"
+                                {% if form.hora_inicio.value == b.inicio %}selected{% endif %}>
+                                {{ b.label_inicio }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </p>
+
+                <p>
+                    <label for="id_hora_fim">Horário de término:</label>
+                    <select name="hora_fim" id="id_hora_fim" required>
+                        {% for b in blocos_horario %}
+                            <option value="{{ b.fim }}"
+                                {% if form.hora_fim.value == b.fim %}selected{% endif %}>
+                                {{ b.label_fim }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </p>
+
+                {% if form.atividade %}
+                    <p>
+                        {{ form.atividade.label_tag }}
+                        {{ form.atividade }}
+                    </p>
+                {% endif %}
+            {% else %}
+                <p>
+                    <label for="id_sala">Sala:</label>
+                    <select name="sala" id="id_sala" required>
+                        {% for sala in salas %}
+                            <option value="{{ sala.id }}">{{ sala.nome }} - {{ sala.departamento }}</option>
+                        {% endfor %}
+                    </select>
+                </p>
+                <p>
+                    <label for="id_data">Data:</label>
+                    <input type="date" name="data" id="id_data" required>
+                </p>
+                <p>
+                    <label for="id_hora_inicio">Horário de início:</label>
+                    <select name="hora_inicio" id="id_hora_inicio" required>
+                        {% for b in blocos_horario %}
+                            <option value="{{ b.inicio }}" data-fim="{{ b.fim }}">{{ b.label_inicio }}</option>
+                        {% endfor %}
+                    </select>
+                </p>
+                <p>
+                    <label for="id_hora_fim">Horário de término:</label>
+                    <select name="hora_fim" id="id_hora_fim" required>
+                        {% for b in blocos_horario %}
+                            <option value="{{ b.fim }}">{{ b.label_fim }}</option>
+                        {% endfor %}
+                    </select>
+                </p>
+                <p>
+                    <label for="id_atividade">Atividade:</label>
+                    <input type="text" name="atividade" id="id_atividade" placeholder="Ex: Aula 1, Evento" required>
+                </p>
+            {% endif %}
+            <button type="submit" class="botao-enviar">Enviar solicitação</button>
+        </form>
+    </main>
+
+    <script>
+    (function () {
+        const inicioSelect = document.getElementById('id_hora_inicio');
+        const fimSelect = document.getElementById('id_hora_fim');
+        if (!inicioSelect || !fimSelect) return;
+
+        function sincronizarFim() {
+            const opt = inicioSelect.options[inicioSelect.selectedIndex];
+            if (opt && opt.dataset.fim) {
+                fimSelect.value = opt.dataset.fim;
+            }
+        }
+
+        inicioSelect.addEventListener('change', sincronizarFim);
+        if (!fimSelect.value) {
+            sincronizarFim();
+        }
+    })();
+    </script>
+</body>
+</html>

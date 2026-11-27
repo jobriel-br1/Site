@@ -1,0 +1,106 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calendário - {{ sala.nome }} | Poli-Salas</title>
+    <link rel="stylesheet" href="{% static 'calendario-sala.css' %}">
+    <!-- Sem defer: aplica o tema salvo antes da página aparecer -->
+    <script src="{% static 'calendario-sala.js' %}"></script>
+</head>
+<body>
+    <header>
+        <h1>Calendário — {{ sala.nome }}</h1>
+        <nav>
+            <a href="{% url 'solicitar_reserva' %}">Solicitar reserva</a>
+            <a href="{% url 'lista_salas' %}">Voltar às salas</a>
+
+            <button type="button" id="botao-tema" class="botao-tema" aria-label="Alternar tema">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
+                     fill="none" stroke="currentColor" stroke-width="2"
+                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="4"/>
+                    <line x1="12" y1="2" x2="12" y2="5"/>
+                    <line x1="12" y1="19" x2="12" y2="22"/>
+                    <line x1="2" y1="12" x2="5" y2="12"/>
+                    <line x1="19" y1="12" x2="22" y2="12"/>
+                    <line x1="4.9" y1="4.9" x2="7" y2="7"/>
+                    <line x1="17" y1="17" x2="19.1" y2="19.1"/>
+                    <line x1="4.9" y1="19.1" x2="7" y2="17"/>
+                    <line x1="17" y1="7" x2="19.1" y2="4.9"/>
+                </svg>
+            </button>
+        </nav>
+    </header>
+
+    <main>
+        <section class="barra-semana">
+            <p class="info-sala">
+                {{ sala.departamento }} · Capacidade: {{ sala.capacidade }} pessoas<br>
+                <strong>Semana: {{ inicio_semana|date:"d/m/Y" }} a {{ fim_semana|date:"d/m/Y" }}</strong>
+            </p>
+            <div class="nav-semana">
+                <a href="?semana={{ semana_anterior }}">← Semana anterior</a>
+                <a href="?semana={{ semana_seguinte }}">Próxima semana →</a>
+            </div>
+        </section>
+
+        <div class="legenda">
+            <span><span class="badge vago">Vago</span> Disponível</span>
+            <span><span class="badge aprovada">Reservado</span> Reserva confirmada</span>
+            <span><span class="badge pendente">Pendente</span> Aguardando avaliação</span>
+            <span><span class="badge bloqueado">Bloqueado</span> Indisponível pela administração</span>
+            <span><span class="badge indisponivel">Passado</span> Data que já passou</span>
+        </div>
+
+        <div class="tabela-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Horário</th>
+                        {% for dia in dias_semana %}
+                            <th data-data="{{ dia|date:'Y-m-d' }}">
+                                {{ dia|date:"D" }}<br>{{ dia|date:"d/m" }}
+                            </th>
+                        {% endfor %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for linha in linhas %}
+                        <tr>
+                            <td class="hora">{{ linha.label }}</td>
+                            {% for celula in linha.celulas %}
+                                <td class="{{ celula.estado }}">
+                                    <span class="estado-titulo">{{ celula.rotulo_estado }}</span>
+                                    {% if celula.reservas %}
+                                        {% for item in celula.reservas %}
+                                            <div class="reserva-item">
+                                                <div class="detalhe"><strong>{{ item.atividade }}</strong> ({{ item.status_display }})</div>
+                                                <div class="detalhe">{{ item.solicitante }}</div>
+                                                <div class="detalhe">{{ item.intervalo }}</div>
+
+                                                {% if request.user.is_staff and item.id %}
+                                                    <form method="post" action="{% url 'remover_reserva_funcionario' item.id %}" class="form-remover">
+                                                        {% csrf_token %}
+                                                        <button type="submit" class="btn-remover"
+                                                                onclick="return confirm('Remover este evento permanentemente?');">
+                                                            Remover
+                                                        </button>
+                                                    </form>
+                                                {% endif %}
+                                            </div>
+                                        {% endfor %}
+                                    {% else %}
+                                        <div class="detalhe">Livre</div>
+                                    {% endif %}
+                                </td>
+                            {% endfor %}
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </main>
+</body>
+</html>
